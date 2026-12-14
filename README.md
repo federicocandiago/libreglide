@@ -8,7 +8,7 @@
 
 A **context-aware**, open source, **local-only** Android launcher, built with Flutter and a thin native Kotlin layer. The home changes with the time of day, your places (home, work, travelling), the car and your music, and it learns from your habits. Everything stays on the phone.
 
-> Version **1.3.0**. Tested on a Pixel 7 with Android 17; works on Android 12 and later.
+> Version **1.3.1**. Tested on a Pixel 7 with Android 17; works on Android 12 and later.
 
 ## Features
 

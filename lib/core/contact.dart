@@ -32,14 +32,44 @@ class Contact {
   final bool hasPhoto;
   final bool starred;
 
+  /// The name without a leading title ("Dott. Mario Rossi" → Mario Rossi).
+  List<String> get _words => nameWithoutTitle(name);
+
+  /// Short name under the avatar: the first word after any title, so two
+  /// doctors aren't both "Dott".
+  String get shortName => _words.isEmpty ? name : _words.first;
+
   /// Initials (at most two) for the avatar without a photo.
-  String get initials => name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((p) => p.isNotEmpty)
+  String get initials => _words
       .take(2)
       .map((p) => String.fromCharCode(p.runes.first).toUpperCase())
       .join();
+}
+
+/// Titles that may come before a name, lower case and without dots
+/// ("Dott.ssa" → dottssa). "Don" and "M." are left out: they are names too.
+const Set<String> _titles = {
+  'dott', 'dottssa', 'dottore', 'dottoressa', 'dr', 'dra', 'drssa', //
+  'avv', 'avvocato', 'ing', 'ingegnere', 'prof', 'profssa', 'professore',
+  'professoressa', 'arch', 'geom', 'rag', 'sig', 'sigra', 'signa',
+  'signor', 'signore', 'signora', 'mr', 'mrs', 'ms', 'mx', 'sr', 'sra',
+  'srta', 'herr', 'frau', 'mme', 'mlle',
+};
+
+/// The words of [name] after any leading titles; all of them if the name is
+/// only titles.
+List<String> nameWithoutTitle(String name) {
+  final words = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  var i = 0;
+  while (i < words.length - 1 &&
+      _titles.contains(words[i].toLowerCase().replaceAll('.', ''))) {
+    i++;
+  }
+  return words.sublist(i);
 }
 
 /// Half-life of contact usage.

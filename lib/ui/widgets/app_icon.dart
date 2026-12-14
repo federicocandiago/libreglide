@@ -136,7 +136,7 @@ class AppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final labelStyle = theme.textTheme.bodySmall?.copyWith(
-      fontSize: 13,
+      fontSize: 12.5,
       fontWeight: FontWeight.w500,
       height: 1.2,
       color: theme.colorScheme.onSurface,

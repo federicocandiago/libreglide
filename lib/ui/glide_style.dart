@@ -31,14 +31,14 @@ const double sheetRadius = 28;
 const double cardPadding = 16;
 
 /// Gap between cards and from the edges.
-const double cardGap = 10;
+const double cardGap = 12;
 
 /// Height of the tab bar.
 const double tabBarHeight = 56;
 
 /// Maximum text scale for icon labels, as in the Pixel Launcher: with large
 /// system fonts labels stay readable without being fully truncated.
-const double maxLabelScale = 1.15;
+const double maxLabelScale = 1.1;
 
 /// Enables frosted glass for the pages below this widget: backgrounds and
 /// cards become translucent over the blurred wallpaper.
@@ -113,12 +113,20 @@ class GlideColors {
     final base = dark
         ? scheme.surfaceContainerHigh
         : scheme.surfaceContainerLow;
+    // Opaque enough that the backdrop's grey doesn't haze them over: frosted
+    // glass, not fog (with [cardEdge]).
     return switch (glass) {
-      1 => base.withValues(alpha: dark ? 0.72 : 0.78),
+      1 => base.withValues(alpha: dark ? 0.76 : 0.86),
       2 => base.withValues(alpha: 0.96),
       _ => base,
     };
   }
+
+  /// The edge of a glass card: a thin light line, so it reads as a pane of
+  /// glass over the backdrop. None without glass.
+  BorderSide get cardEdge => _glass == 1
+      ? BorderSide(color: Colors.white.withValues(alpha: _dark ? 0.1 : 0.55))
+      : BorderSide.none;
 
   /// Raised elements inside cards or over the page (search fields,
   /// unselected choices).
@@ -171,8 +179,8 @@ Color spaceBaseColor(Slot slot) => switch (slot) {
 TextStyle capsStyle(BuildContext context, {Color? color, double size = 12.5}) =>
     TextStyle(
       fontSize: size,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 1.3,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 1.0,
       color: color ?? GlideColors.of(context).muted,
     );
 
@@ -200,6 +208,7 @@ class FlatCard extends StatelessWidget {
       color: color ?? c.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(cardRadius),
+        side: c.cardEdge,
       ),
       clipBehavior: Clip.antiAlias,
       child: padding == null ? child : Padding(padding: padding!, child: child),
@@ -401,7 +410,7 @@ class _PillSearchFieldState extends State<PillSearchField>
     final controller = widget.controller;
     return Material(
       color: c.card,
-      shape: const StadiumBorder(),
+      shape: StadiumBorder(side: c.cardEdge),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         height: 56,

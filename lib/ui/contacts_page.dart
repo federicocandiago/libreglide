@@ -353,12 +353,12 @@ class _ContactTile extends StatelessWidget {
           ContactAvatar(contact: contact, radius: 27),
           const SizedBox(height: 6),
           Text(
-            contact.name.split(' ').first,
+            contact.shortName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textScaler: MediaQuery.textScalerOf(context)
                 .clamp(maxScaleFactor: maxLabelScale),
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
           ),
         ],
       ),
