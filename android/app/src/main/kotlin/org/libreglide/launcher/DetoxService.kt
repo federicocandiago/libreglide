@@ -19,20 +19,21 @@ class DetoxService : AccessibilityService() {
     /** Windows that appear over an app without "leaving" it. */
     private var transient: Set<String> = emptySet()
 
+    private fun keyboards(): List<String> = try {
+        getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
-        val keyboards = try {
-            getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }
-        } catch (e: Exception) {
-            emptyList()
-        }
         transient = setOf(
             "com.android.systemui",
             "android",
             "com.android.intentresolver",
             "com.google.android.permissioncontroller",
             "com.android.permissioncontroller",
-        ) + keyboards
+        ) + keyboards()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -44,6 +45,12 @@ class DetoxService : AccessibilityService() {
         if (pkg != Detox.unlockedPackage) Detox.unlockedPackage = null
         if (pkg == packageName) return
         if (Detox.unlockedPackage == pkg || !Detox.isLockedNow(this, pkg)) return
+        // A keyboard turned on after the service started: one installed
+        // during detox counts as a new app, but it must never be locked.
+        if (pkg in keyboards()) {
+            transient = transient + pkg
+            return
+        }
         Detox.showLock(this, pkg)
     }
 

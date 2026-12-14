@@ -21,6 +21,19 @@ void main() {
       expect(slotFor(at(0, 30)), Slot.night);
     });
 
+    test('learned rhythm: late bedtime, short Wake-up', () {
+      // Bedtime at 1:30 written past midnight: evening until 0:30.
+      const late = DailyRhythm(wakeMinute: 9 * 60, sleepMinute: 25 * 60 + 30);
+      expect(slotFor(at(0, 15), rhythm: late), Slot.evening);
+      expect(slotFor(at(0, 30), rhythm: late), Slot.night);
+      expect(slotFor(at(8, 59), rhythm: late), Slot.night);
+      expect(slotFor(at(9, 0), rhythm: late), Slot.wakeUp);
+      // Left home 30 minutes after waking up.
+      const left = DailyRhythm(wakeMinute: 7 * 60, wakeUpLength: 30);
+      expect(slotFor(at(7, 29), rhythm: left), Slot.wakeUp);
+      expect(slotFor(at(7, 30), rhythm: left), Slot.morning);
+    });
+
     test('sleep after midnight: evening lasts until midnight', () {
       const rhythm = DailyRhythm(wakeMinute: 8 * 60, sleepMinute: 60);
       expect(slotFor(at(23, 30), rhythm: rhythm), Slot.evening);

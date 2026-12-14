@@ -3,11 +3,13 @@ package org.libreglide.launcher
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.text.InputFilter
 import android.text.InputType
 import android.util.TypedValue
@@ -37,10 +39,12 @@ class DetoxLockActivity : Activity() {
     companion object {
         const val EXTRA_PACKAGE = "package"
         const val EXTRA_TARGET = "target"
+        const val EXTRA_SHORTCUT = "shortcut"
     }
 
     private var lockedPackage: String? = null
     private var target: String? = null
+    private var shortcut: String? = null
 
     private lateinit var body: TextView
     private lateinit var pinField: EditText
@@ -84,6 +88,7 @@ class DetoxLockActivity : Activity() {
     private fun bind(intent: Intent) {
         lockedPackage = intent.getStringExtra(EXTRA_PACKAGE)
         target = intent.getStringExtra(EXTRA_TARGET)
+        shortcut = intent.getStringExtra(EXTRA_SHORTCUT)
         val label = lockedPackage?.let { pkg ->
             try {
                 packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
@@ -116,6 +121,14 @@ class DetoxLockActivity : Activity() {
                 when {
                     result == 0L -> {
                         Detox.unlockedPackage = pkg
+                        shortcut?.let { id ->
+                            try {
+                                getSystemService(LauncherApps::class.java)
+                                    .startShortcut(pkg, id, null, null, Process.myUserHandle())
+                            } catch (e: Exception) {
+                                // The shortcut is gone: just close.
+                            }
+                        }
                         target?.let(ComponentName::unflattenFromString)?.let { component ->
                             try {
                                 startActivity(

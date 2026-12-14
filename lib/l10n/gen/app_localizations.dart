@@ -445,6 +445,12 @@ abstract class L10n {
   /// **'Informazioni app'**
   String get appInfo;
 
+  /// No description provided for @moreShortcuts.
+  ///
+  /// In it, this message translates to:
+  /// **'Altre {count}'**
+  String moreShortcuts(int count);
+
   /// No description provided for @uninstall.
   ///
   /// In it, this message translates to:
@@ -778,7 +784,7 @@ abstract class L10n {
   /// No description provided for @clearHistoryConfirm.
   ///
   /// In it, this message translates to:
-  /// **'Cancellare lo storico? Le previsioni ripartiranno da zero.'**
+  /// **'Cancellare lo storico? Le previsioni e gli orari imparati ripartiranno da zero.'**
   String get clearHistoryConfirm;
 
   /// No description provided for @cancel.
@@ -2557,6 +2563,18 @@ abstract class L10n {
   /// **'Durante il detox spariscono da Collections, A-Z, ricerca e dock. Restano separate dalle app nascoste: finito il detox tornano al loro posto.'**
   String get detoxHideDesc;
 
+  /// No description provided for @detoxLockNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Blocca le app nuove'**
+  String get detoxLockNew;
+
+  /// No description provided for @detoxLockNewDesc.
+  ///
+  /// In it, this message translates to:
+  /// **'Le app installate durante il detox si bloccano da sole, anche quando arrivano da remoto: dal Play Store sul web, da un altro store o da un computer. Puoi sbloccarle dall\'elenco.'**
+  String get detoxLockNewDesc;
+
   /// No description provided for @detoxEmergency.
   ///
   /// In it, this message translates to:
@@ -2668,7 +2686,7 @@ abstract class L10n {
   /// No description provided for @learnFromUsageDesc.
   ///
   /// In it, this message translates to:
-  /// **'Usa la cronologia di utilizzo di Android (notifiche, recenti, link) per suggerire le app giuste da subito. Resta sul telefono; spegnendo si cancella.'**
+  /// **'Usa la cronologia di utilizzo di Android (notifiche, recenti, link) per suggerire le app giuste da subito e imparare i tuoi orari. Resta sul telefono; spegnendo si cancella.'**
   String get learnFromUsageDesc;
 
   /// No description provided for @usageAccessNeeded.
@@ -2766,6 +2784,66 @@ abstract class L10n {
   /// In it, this message translates to:
   /// **'Scegli quali card mostrare in ogni Space'**
   String get spaceCardsEntryDesc;
+
+  /// No description provided for @rhythm.
+  ///
+  /// In it, this message translates to:
+  /// **'I tuoi orari'**
+  String get rhythm;
+
+  /// No description provided for @rhythmAuto.
+  ///
+  /// In it, this message translates to:
+  /// **'Automatici'**
+  String get rhythmAuto;
+
+  /// No description provided for @rhythmManual.
+  ///
+  /// In it, this message translates to:
+  /// **'A mano'**
+  String get rhythmManual;
+
+  /// No description provided for @rhythmLearning.
+  ///
+  /// In it, this message translates to:
+  /// **'Li imparo da quando usi il telefono. Per ora: sveglia {wake} · a letto {sleep}'**
+  String rhythmLearning(String wake, String sleep);
+
+  /// No description provided for @rhythmWorkdays.
+  ///
+  /// In it, this message translates to:
+  /// **'Feriali: sveglia {wake} · a letto {sleep}'**
+  String rhythmWorkdays(String wake, String sleep);
+
+  /// No description provided for @rhythmHolidays.
+  ///
+  /// In it, this message translates to:
+  /// **'Weekend e festivi: sveglia {wake} · a letto {sleep}'**
+  String rhythmHolidays(String wake, String sleep);
+
+  /// No description provided for @rhythmNights.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Imparati da 1 notte} other{Imparati da {count} notti}}'**
+  String rhythmNights(int count);
+
+  /// No description provided for @rhythmManualDesc.
+  ///
+  /// In it, this message translates to:
+  /// **'Valgono tutti i giorni. Il Risveglio parte comunque quando ti svegli davvero e finisce quando cambi luogo.'**
+  String get rhythmManualDesc;
+
+  /// No description provided for @rhythmWake.
+  ///
+  /// In it, this message translates to:
+  /// **'Sveglia'**
+  String get rhythmWake;
+
+  /// No description provided for @rhythmSleep.
+  ///
+  /// In it, this message translates to:
+  /// **'A letto'**
+  String get rhythmSleep;
 
   /// No description provided for @spaceCardsDesc.
   ///

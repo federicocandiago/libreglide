@@ -10,6 +10,7 @@ import '../core/app_entry.dart';
 import '../core/boost.dart';
 import '../core/categories.dart';
 import '../core/collections.dart';
+import '../core/detox.dart';
 import '../core/exercise.dart';
 import '../core/places.dart';
 import '../core/predictor.dart';
@@ -22,6 +23,7 @@ import '../platform/launcher_bridge.dart';
 import 'cards_controller.dart';
 import 'contacts_controller.dart';
 import 'places_controller.dart';
+import 'rhythm_controller.dart';
 import 'weather_controller.dart';
 
 /// Icon cache, kept separate from the controller so that only the icons
@@ -77,7 +79,8 @@ class LauncherController extends ChangeNotifier {
        cards = CardsController(bridge, clock: clock),
        contacts = ContactsController(bridge, store, clock: clock),
        weather = WeatherController(bridge, settings, clock: clock),
-       places = PlacesController(bridge, store, settings, clock: clock);
+       places = PlacesController(bridge, store, settings, clock: clock),
+       rhythm = RhythmController(bridge, store, settings, clock: clock);
 
   final LauncherBridge bridge;
   final LaunchStore store;
@@ -95,6 +98,9 @@ class LauncherController extends ChangeNotifier {
 
   /// Places: home, work, frequent (optional, precise location).
   final PlacesController places;
+
+  /// Wake-up and bedtime, learned from phone use or set by hand.
+  final RhythmController rhythm;
   final DateTime Function() _clock;
 
   final AppPredictor predictor = AppPredictor();
@@ -112,11 +118,14 @@ class LauncherController extends ChangeNotifier {
   Timer? _refreshDebounce;
 
   Future<void> init() async {
+    await _checkRestore();
     predictor.addAll(await store.loadAndPrune(now: _clock()));
     await _loadCardEvents();
     _boosts = await store.loadBoosts();
     await places.load();
-    places.addListener(updateContext);
+    places.addListener(_onPlacesChanged);
+    await rhythm.load();
+    rhythm.addListener(updateContext);
     await refreshContext();
     cards.screenTimeWanted = settings.screenTime != ScreenTimePlace.off;
     cards.parkingWanted = settings.parkingCard;
@@ -129,6 +138,7 @@ class LauncherController extends ChangeNotifier {
       ..add(
         bridge.resumed.listen((_) {
           _updateDetox();
+          unawaited(_userActive());
           refreshContext();
           importUsage();
         }),
@@ -142,6 +152,43 @@ class LauncherController extends ChangeNotifier {
     _updateDetox();
     _learnFromUsage = settings.learnFromUsage;
     unawaited(importUsage(force: true));
+    unawaited(rhythm.importUsage().then((_) => updateContext()));
+  }
+
+  /// The user is using the phone: the rhythm learns from it, after
+  /// Android's usage history (which may hold earlier activity, such as the
+  /// first unlock of the morning).
+  Future<void> _userActive() async {
+    await rhythm.importUsage();
+    rhythm.seen(place: places.current?.id);
+    updateContext();
+  }
+
+  void _onPlacesChanged() {
+    rhythm.moved(places.current?.id);
+    updateContext();
+  }
+
+  static const _installationKey = 'installation';
+
+  /// The database never leaves the phone, the settings may (Android backup,
+  /// device transfer): settings found with an empty database come from
+  /// another phone. What only made sense there is forgotten, once.
+  Future<void> _checkRestore() async {
+    try {
+      if (await store.readKv(_installationKey) != null) return;
+      final restored = settings.onboardingDone && await store.isEmpty();
+      final now = DateTime.now();
+      await store.writeKv(_installationKey, '${now.millisecondsSinceEpoch}');
+      if (!restored) return;
+      await bridge.forgetDeviceState();
+      // The Play Store keeps reinstalling apps for a while after a restore.
+      settings.restoredFromAnotherPhone(
+        now.add(const Duration(hours: 24)).millisecondsSinceEpoch,
+      );
+    } catch (e) {
+      debugPrint('libreglide: restore check failed: $e');
+    }
   }
 
   // --- Space cards ---
@@ -161,6 +208,7 @@ class LauncherController extends ChangeNotifier {
   void recordCardUse(SpaceCard card, SpaceKind kind) {
     if (steadyCards.contains(card)) return;
     final now = _clock();
+    rhythm.seen(place: places.current?.id);
     final features = _spaceFeatures(_contextNow());
     cardAffinity.add(card, now, features, space: kind);
     unawaited(
@@ -311,7 +359,7 @@ class LauncherController extends ChangeNotifier {
         if (mine != null && mine.any((m) => t - m > -3000 && t - m < 15000)) {
           continue;
         }
-        final f = ContextFeatures.at(ts);
+        final f = ContextFeatures.at(ts, rhythm: rhythm.usualAt(ts));
         records.add(
           LaunchRecord(
             ts: ts,
@@ -370,6 +418,8 @@ class LauncherController extends ChangeNotifier {
       settings.detoxStart,
       settings.detoxEnd,
       settings.detoxUnlockable,
+      settings.detoxLockNew,
+      settings.detoxNewSince,
       ...apps,
     ].join('|');
     if (key != _detoxSyncKey) {
@@ -381,6 +431,8 @@ class LauncherController extends ChangeNotifier {
           'start': settings.detoxStart,
           'end': settings.detoxEnd,
           'unlockable': settings.detoxUnlockable,
+          'lockNew': settings.detoxLockNew,
+          'newSince': settings.detoxNewSince,
           'packages': apps,
         }),
       );
@@ -403,6 +455,15 @@ class LauncherController extends ChangeNotifier {
     }
   }
 
+  /// Apps installed during detox, from any source, join the blocked ones.
+  /// Until then the native side blocks them on its own (Detox.isLockedNow),
+  /// even while libreGLIDE isn't running.
+  void _lockNewApps(List<AppEntry> apps, int listedAt) {
+    if (!settings.detoxEnabled || !settings.detoxLockNew) return;
+    final fresh = newDetoxApps(apps, settings.detoxNewSince);
+    if (fresh.isNotEmpty) settings.lockNewDetoxApps(fresh, listedAt);
+  }
+
   bool _detoxHidden(AppEntry a) =>
       detoxHiding && settings.detoxApps.contains(a.packageName);
 
@@ -416,7 +477,9 @@ class LauncherController extends ChangeNotifier {
     _detoxTimer?.cancel();
     cards.dispose();
     weather.dispose();
-    places.removeListener(updateContext);
+    places.removeListener(_onPlacesChanged);
+    rhythm.removeListener(updateContext);
+    rhythm.dispose();
     places.dispose();
     settings.removeListener(_onSettingsChanged);
     super.dispose();
@@ -424,6 +487,8 @@ class LauncherController extends ChangeNotifier {
 
   void _onSettingsChanged() {
     _updateDetox();
+    // Usual times set by hand, or back to the learned ones.
+    updateContext();
     if (settings.learnFromUsage != _learnFromUsage) {
       _learnFromUsage = settings.learnFromUsage;
       unawaited(_learnFromUsage ? importUsage(force: true) : forgetUsage());
@@ -457,6 +522,8 @@ class LauncherController extends ChangeNotifier {
 
   Future<void> refreshApps() async {
     try {
+      // Wall-clock time, like install times (not the injectable clock).
+      final listedAt = DateTime.now().millisecondsSinceEpoch;
       final apps = await bridge.getApps();
       apps.sort((a, b) => a.sortKey.compareTo(b.sortKey));
       _all = apps;
@@ -468,6 +535,7 @@ class LauncherController extends ChangeNotifier {
       _categories = _categorizeAll(apps);
       _appsRevision++;
       appsVersion.value++;
+      _lockNewApps(apps, listedAt);
     } catch (e) {
       debugPrint('libreglide: app list unavailable: $e');
     }
@@ -496,17 +564,21 @@ class LauncherController extends ChangeNotifier {
   /// Exercising now (only with the Exercise Space turned on).
   bool get exercising => settings.exerciseSpace && exercise.activeAt(_clock());
 
-  ContextFeatures _contextNow() => ContextFeatures.at(
-    _clock(),
-    network: _snapshot['network'] as String?,
-    audio: _snapshot['audio'] as String?,
-    motion: _snapshot['car'] == true
-        ? 'driving'
-        : exercising
-        ? 'exercise'
-        : null,
-    place: _placeFeature(),
-  );
+  ContextFeatures _contextNow() {
+    final now = _clock();
+    return ContextFeatures.at(
+      now,
+      rhythm: rhythm.at(now),
+      network: _snapshot['network'] as String?,
+      audio: _snapshot['audio'] as String?,
+      motion: _snapshot['car'] == true
+          ? 'driving'
+          : exercising
+          ? 'exercise'
+          : null,
+      place: _placeFeature(),
+    );
+  }
 
   /// Place for the predictor: `home`, `work`, `frequent:ID`, `other`, `travel`.
   String? _placeFeature() {
@@ -617,6 +689,7 @@ class LauncherController extends ChangeNotifier {
   /// Recomputes the context; if it changed, Collections may reorder and the
   /// manual Space choice is dropped.
   void updateContext() {
+    cards.rhythm = rhythm.at(_clock());
     final next = _contextNow();
     if (next.key != context.key) {
       context = next;
@@ -979,17 +1052,39 @@ class LauncherController extends ChangeNotifier {
   // --- Actions ---
 
   Future<void> launch(AppEntry app, {List<int>? bounds}) async {
+    _recordLaunch(app);
+    final ok = await bridge.launch(app.id, bounds: bounds);
+    if (!ok) unawaited(refreshApps());
+  }
+
+  /// [app]'s shortcuts (empty unless libreGLIDE is the default launcher).
+  Future<List<AppShortcut>> shortcuts(AppEntry app, {int size = 96}) async {
+    try {
+      return await bridge.getShortcuts(app.packageName, size: size);
+    } catch (e) {
+      debugPrint('libreglide: shortcuts unavailable: $e');
+      return const [];
+    }
+  }
+
+  /// Opens one of [app]'s shortcuts: for the predictions and the rhythm it
+  /// counts as opening the app.
+  Future<void> launchShortcut(AppEntry app, AppShortcut shortcut) async {
+    _recordLaunch(app);
+    await bridge.startShortcut(app.packageName, shortcut.id);
+  }
+
+  /// [app] opened from libreGLIDE, now: predictions and rhythm learn from it.
+  void _recordLaunch(AppEntry app) {
     final now = _clock();
-    final ctx = _contextNow();
+    rhythm.seen(place: places.current?.id);
     final record = LaunchRecord(
       ts: now,
       package: app.packageName,
-      features: ctx.toMap(),
+      features: _contextNow().toMap(),
     );
     predictor.add(record);
     unawaited(store.insert(record));
-    final ok = await bridge.launch(app.id, bounds: bounds);
-    if (!ok) unawaited(refreshApps());
   }
 
   Future<void> openAppInfo(AppEntry app) => bridge.openAppInfo(app.id);
@@ -998,6 +1093,7 @@ class LauncherController extends ChangeNotifier {
 
   Future<void> clearHistory() async {
     await store.clear();
+    await rhythm.reset();
     predictor.clear();
     cardAffinity.clear();
     _cardKey = null;

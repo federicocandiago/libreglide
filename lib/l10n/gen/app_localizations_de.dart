@@ -198,6 +198,11 @@ class L10nDe extends L10n {
   String get appInfo => 'App-Info';
 
   @override
+  String moreShortcuts(int count) {
+    return '$count weitere';
+  }
+
+  @override
   String get uninstall => 'Deinstallieren';
 
   @override
@@ -379,7 +384,7 @@ class L10nDe extends L10n {
 
   @override
   String get clearHistoryConfirm =>
-      'Verlauf löschen? Die Vorhersagen beginnen dann von vorn.';
+      'Verlauf löschen? Die Vorhersagen und die gelernten Zeiten beginnen dann von vorn.';
 
   @override
   String get cancel => 'Abbrechen';
@@ -1427,6 +1432,13 @@ class L10nDe extends L10n {
       'Während des Detox verschwinden sie aus Collections, A-Z, Suche und Dock. Sie werden getrennt von ausgeblendeten Apps verwaltet: Nach dem Detox sind sie wieder an ihrem Platz.';
 
   @override
+  String get detoxLockNew => 'Neue Apps sperren';
+
+  @override
+  String get detoxLockNewDesc =>
+      'Während des Detox installierte Apps werden von selbst gesperrt, auch wenn sie aus der Ferne kommen: über den Play Store im Web, einen anderen Store oder einen Computer. In der Liste kannst du sie entsperren.';
+
+  @override
   String get detoxEmergency =>
       'Wenn du die Einstellungen sperrst, brauchst du die PIN hier in libreGLIDE, um den Detox auszuschalten. Falls du sie verlierst, starte im abgesicherten Modus neu: Android schaltet dann die Bedienungshilfendienste aus.';
 
@@ -1490,7 +1502,7 @@ class L10nDe extends L10n {
 
   @override
   String get learnFromUsageDesc =>
-      'Nutzt den Android-Nutzungsverlauf (Benachrichtigungen, zuletzt verwendet, Links), um sofort passende Apps vorzuschlagen. Bleibt auf dem Gerät; beim Ausschalten wird er gelöscht.';
+      'Nutzt den Android-Nutzungsverlauf (Benachrichtigungen, zuletzt verwendet, Links), um sofort passende Apps vorzuschlagen und deine Zeiten zu lernen. Bleibt auf dem Gerät; beim Ausschalten wird er gelöscht.';
 
   @override
   String get usageAccessNeeded => 'Zugriff auf Nutzungsdaten erlauben';
@@ -1544,6 +1556,51 @@ class L10nDe extends L10n {
 
   @override
   String get spaceCardsEntryDesc => 'Wähle, welche Karten jeder Space zeigt';
+
+  @override
+  String get rhythm => 'Deine Zeiten';
+
+  @override
+  String get rhythmAuto => 'Automatisch';
+
+  @override
+  String get rhythmManual => 'Von Hand';
+
+  @override
+  String rhythmLearning(String wake, String sleep) {
+    return 'Ich lerne sie daraus, wann du das Handy nutzt. Vorerst: Aufwachen $wake · Schlafen $sleep';
+  }
+
+  @override
+  String rhythmWorkdays(String wake, String sleep) {
+    return 'Werktags: Aufwachen $wake · Schlafen $sleep';
+  }
+
+  @override
+  String rhythmHolidays(String wake, String sleep) {
+    return 'Wochenende und Feiertage: Aufwachen $wake · Schlafen $sleep';
+  }
+
+  @override
+  String rhythmNights(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aus $count Nächten gelernt',
+      one: 'Aus 1 Nacht gelernt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rhythmManualDesc =>
+      'Sie gelten an allen Tagen. Aufwachen beginnt trotzdem, wenn du wirklich aufwachst, und endet, wenn du den Ort wechselst.';
+
+  @override
+  String get rhythmWake => 'Aufwachen';
+
+  @override
+  String get rhythmSleep => 'Schlafen';
 
   @override
   String get spaceCardsDesc =>

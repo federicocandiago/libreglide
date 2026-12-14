@@ -138,4 +138,12 @@ void main() {
     final (_, samples) = await store.rowCounts();
     expect(samples, 1);
   });
+
+  test('a new database is empty until something is stored', () async {
+    final store = await LaunchStore.open();
+    expect(await store.isEmpty(), isTrue);
+    await store.writeKv('installation', '1');
+    expect(await store.isEmpty(), isFalse);
+    await store.close();
+  });
 }

@@ -393,7 +393,7 @@ Ogni apertura e il contesto corrente vengono ridotti a queste feature:
 | `audio` | `speaker` · `cuffie` · `bt_auto` |
 | `motion` | `fermo` · `cammino` (passi in aumento più di 60 al minuto) · `guida` (autoradio Bluetooth connessa) |
 
-Le soglie di `risveglio` e `sera` sono relative agli episodi di sonno abituali, cioè la mediana degli ultimi 14 giorni. Senza dati si usano 07:00 per il risveglio e 23:00 per il sonno, quindi la notte inizia alle 22:00.
+Le soglie di `risveglio` e `sera` sono relative agli orari abituali (`lib/core/rhythm.dart`), senza un diario delle notti: partono da 07:00 e 23:00 (la notte inizia alle 22:00) e dopo ogni notte osservata si spostano verso l'osservazione del 20% della differenza (di più nelle prime notti), contata al massimo per 90 minuti; giorni feriali e festivi sono separati, secondo il giorno del risveglio. La notte è la pausa più lunga nell'uso del telefono, almeno 4 ore, e un'occhiata breve nel cuore della notte non la spezza. Il `risveglio` parte dal risveglio reale di oggi e dura 2 ore, o finisce prima quando si cambia luogo. Gli orari si possono anche fissare a mano.
 
 ### 7.2 Punteggio: frequenza, recentezza, contesto
 

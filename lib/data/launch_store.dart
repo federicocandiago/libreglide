@@ -197,6 +197,22 @@ class LaunchStore {
     return {for (final r in rows) r['source']! as String: r['n']! as int};
   }
 
+  /// Nothing stored yet: a new database. Since the database never leaves
+  /// the phone, settings found with an empty database come from another one.
+  Future<bool> isEmpty() async {
+    for (final table in const [
+      'launch_event',
+      'location_sample',
+      'kv',
+      'contact_usage',
+      'category_boost',
+    ]) {
+      final r = await _db.rawQuery('SELECT EXISTS(SELECT 1 FROM $table) AS e');
+      if (r.first['e'] == 1) return false;
+    }
+    return true;
+  }
+
   /// Rows in the history tables, for diagnostics.
   Future<(int, int)> rowCounts() async {
     final l = await _db.rawQuery('SELECT COUNT(*) AS c FROM launch_event');

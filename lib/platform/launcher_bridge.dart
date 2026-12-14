@@ -255,6 +255,26 @@ class LauncherBridge {
       }) ??
       false;
 
+  /// [package]'s shortcuts, icons [size] pixels wide. Empty unless
+  /// libreGLIDE is the default launcher.
+  Future<List<AppShortcut>> getShortcuts(
+    String package, {
+    int size = 96,
+  }) async {
+    final list = await _methods.invokeListMethod<Map<Object?, Object?>>(
+      'getShortcuts',
+      {'package': package, 'size': size},
+    );
+    return [for (final m in list ?? const []) AppShortcut.fromMap(m)];
+  }
+
+  Future<bool> startShortcut(String package, String id) async =>
+      await _methods.invokeMethod<bool>('startShortcut', {
+        'package': package,
+        'id': id,
+      }) ??
+      false;
+
   Future<bool> openAppInfo(String id) async =>
       await _methods.invokeMethod<bool>('openAppInfo', {'id': id}) ?? false;
 
@@ -334,6 +354,18 @@ class LauncherBridge {
     ];
   }
 
+  /// Moments the user was using the phone (unlocks, apps in use), from
+  /// Android usage history since [since]: for the daily rhythm.
+  Future<List<DateTime>> usagePresence(DateTime since) async {
+    final list = await _methods.invokeListMethod<Object?>('usagePresence', {
+      'since': since.millisecondsSinceEpoch,
+    });
+    return [
+      for (final t in list ?? const <Object?>[])
+        DateTime.fromMillisecondsSinceEpoch((t! as num).toInt()),
+    ];
+  }
+
   Future<bool> openUsageAccess() async =>
       await _methods.invokeMethod<bool>('openUsageAccess') ?? false;
 
@@ -406,6 +438,11 @@ class LauncherBridge {
   // --- Digital detox ---
   Future<void> detoxSync(Map<String, Object?> config) =>
       _methods.invokeMethod<bool>('detoxSync', config);
+
+  /// Settings restored from another phone: the native side forgets what
+  /// belonged to that phone.
+  Future<void> forgetDeviceState() =>
+      _methods.invokeMethod<bool>('forgetDeviceState');
 
   Future<bool> detoxHasPin() async =>
       await _methods.invokeMethod<bool>('detoxHasPin') ?? false;

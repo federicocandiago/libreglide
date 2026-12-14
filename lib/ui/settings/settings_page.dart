@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../app_info.dart';
 import '../../core/places.dart';
+import '../../core/rhythm.dart';
+import '../../core/time_context.dart';
 import '../../core/wallpaper_moment.dart';
 import '../../data/settings.dart';
 import '../../net/unsplash.dart';
@@ -406,6 +408,7 @@ List<Widget> _sections(BuildContext context) {
       icon: Icons.dashboard_customize_outlined,
       title: l.sectionSpace,
       children: [
+        const _RhythmTile(),
         SettingsTile(
           icon: Icons.tune_rounded,
           title: l.spaceCards,
@@ -1046,6 +1049,114 @@ class _UnsplashKeyDialogState extends State<_UnsplashKeyDialog> {
               : Text(l.save),
         ),
       ],
+    );
+  }
+}
+
+/// Wake-up and bedtime: learned (with what was learned so far) or set by
+/// hand.
+class _RhythmTile extends StatelessWidget {
+  const _RhythmTile();
+
+  static String _time(BuildContext context, int minutes) {
+    final m = minutes % (24 * 60);
+    return MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay(hour: m ~/ 60, minute: m % 60),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final settings = scope.settings;
+    final rhythm = scope.controller.rhythm;
+    final l = context.l10n;
+    final c = GlideColors.of(context);
+
+    Future<void> pick({required bool wake}) async {
+      final m = wake ? settings.rhythmWake : settings.rhythmSleep;
+      final picked = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay(hour: (m ~/ 60) % 24, minute: m % 60),
+      );
+      if (picked == null) return;
+      final v = picked.hour * 60 + picked.minute;
+      wake
+          ? settings.setRhythmTimes(wake: v)
+          // Bedtime before noon is after midnight.
+          : settings.setRhythmTimes(sleep: v < 12 * 60 ? v + 24 * 60 : v);
+    }
+
+    return ListenableBuilder(
+      listenable: Listenable.merge([rhythm, settings]),
+      builder: (context, _) {
+        final learned = rhythm.rhythm.usual;
+        String times(UsualTimes u, String Function(String, String) line) =>
+            line(
+              _time(context, u.wake.round()),
+              _time(context, u.sleep.round()),
+            );
+        final work = learned[DayType.workday]!;
+        final rest = learned[DayType.holiday]!;
+        final nights = rhythm.rhythm.nights;
+        final summary = settings.rhythmManual
+            ? l.rhythmManualDesc
+            : nights == 0
+            ? times(work, (w, s) => l.rhythmLearning(w, s))
+            : [
+                if (work.nights > 0) times(work, l.rhythmWorkdays),
+                if (rest.nights > 0) times(rest, l.rhythmHolidays),
+                l.rhythmNights(nights),
+              ].join('\n');
+        final divider = Divider(
+          height: 1,
+          indent: 72,
+          endIndent: cardPadding,
+          color: c.hairline,
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SettingsChoiceTile<bool>(
+              icon: Icons.bedtime_outlined,
+              title: l.rhythm,
+              subtitle: summary,
+              options: [
+                (false, l.rhythmAuto, Icons.auto_awesome_rounded),
+                (true, l.rhythmManual, Icons.edit_rounded),
+              ],
+              selected: settings.rhythmManual,
+              onChanged: (manual) {
+                // The first time, start from what was learned.
+                if (manual && !settings.rhythmTimesSet) {
+                  settings.setRhythmTimes(
+                    wake: work.wake.round(),
+                    sleep: work.sleep.round(),
+                  );
+                }
+                settings.setRhythmManual(manual);
+              },
+            ),
+            if (settings.rhythmManual) ...[
+              divider,
+              SettingsTile(
+                icon: Icons.alarm_rounded,
+                title: l.rhythmWake,
+                subtitle: _time(context, settings.rhythmWake),
+                onTap: () => pick(wake: true),
+              ),
+              divider,
+              SettingsTile(
+                icon: Icons.bedtime_rounded,
+                title: l.rhythmSleep,
+                subtitle: _time(context, settings.rhythmSleep),
+                onTap: () => pick(wake: false),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

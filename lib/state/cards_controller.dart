@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../core/agenda.dart';
+import '../core/time_context.dart';
 import '../platform/launcher_bridge.dart';
 
 class CardsController extends ChangeNotifier {
@@ -14,6 +15,10 @@ class CardsController extends ChangeNotifier {
 
   final LauncherBridge _bridge;
   final DateTime Function() _clock;
+
+  /// The user's rhythm now (set by the launcher with the context): after
+  /// midnight and before waking up, "tomorrow" is still the coming day.
+  DailyRhythm rhythm = const DailyRhythm();
 
   /// Events from today to the day after tomorrow; null = calendar permission
   /// missing.
@@ -183,7 +188,7 @@ class CardsController extends ChangeNotifier {
 
   AgendaView? agenda() {
     final list = events;
-    return list == null ? null : agendaFor(_clock(), list);
+    return list == null ? null : agendaFor(_clock(), list, rhythm: rhythm);
   }
 
   Future<void> mediaCommand(String command) async {

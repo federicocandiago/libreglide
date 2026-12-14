@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The app-opening history (database) never leaves the device: it is
      excluded from cloud backup and device-to-device transfer.
-     Settings (shared_preferences) may be backed up. -->
+     Settings (shared_preferences) may be backed up, except libreglide_native:
+     it belongs to this phone (the Wi-Fi fingerprint key, the parking spot,
+     which permissions were already asked). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="libreglide_native.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="libreglide_native.xml" />
     </device-transfer>
 </data-extraction-rules>

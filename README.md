@@ -8,7 +8,7 @@
 
 A **context-aware**, open source, **local-only** Android launcher, built with Flutter and a thin native Kotlin layer. The home changes with the time of day, your places (home, work, travelling), the car and your music, and it learns from your habits. Everything stays on the phone.
 
-> Version **1.1.0**. Tested on a Pixel 7 with Android 17; works on Android 12 and later.
+> Version **1.3.0**. Tested on a Pixel 7 with Android 17; works on Android 12 and later.
 
 ## Features
 
@@ -23,15 +23,18 @@ A **context-aware**, open source, **local-only** Android launcher, built with Fl
 - **Home:** the wallpaper framed by the tab bar and the dock, up to 3 full-width Android widgets, and a 4-slot dock. Long-press and drag an app to reorder the dock. The dock can be a solid tray or transparent, and the frame's rounded corners can be turned off.
 - **Collections:** one card per category with the apps most likely *right now*, expandable. Cards can be pinned or hidden.
 - **A-Z:** grid or list, accent-insensitive search, letter rail.
+- **App shortcuts:** long-press an app anywhere (dock, Space, Collections, A-Z, search) to see its shortcuts, like "New chat" or a recent conversation, above libreGLIDE's actions; "More" shows the rest. During detox a locked app's shortcut asks for the PIN, like the app.
 - **Global search** (swipe up): 4 or 8 suggested apps, and a single match opens on its own. **Contacts** (swipe down): a tap opens the dialer with the number; a long press offers call, message and contact card. Both gestures can be changed.
 - **On-device prediction:** Naive Bayes with counters that decay over time (30-day habit, 6-hour momentum). Its signals are time slot, type of day, network, audio output, place and motion.
   - With usage access, it also learns from apps opened outside libreGLIDE (notifications, recents, links), starting from the last two weeks. This can be turned off.
   - A diagnostics screen explains every choice.
+- **Your hours, learned:** wake-up and bedtime start at 7:00 and 23:00 and follow your habits a little every night, apart for workdays and weekends, from when you use the phone (more precisely with usage access). A night out barely moves them. The Wake-up Space starts when you actually wake up and ends after 2 hours or when you leave the place where you slept. They can also be set by hand in Settings → Space.
 - **Places without typing names:** home and work are recognized automatically from sleep, weekday stays and hashed Wi-Fi, and they can be corrected.
 - **Digital detox:** locks the apps you choose, all day or during a time range.
   - A PIN of 8 to 16 characters, stored only as a hash.
   - Unlock with the PIN, or never.
   - An option to hide locked apps.
+  - Apps installed during detox are locked on their own, wherever they come from: the Play Store on the web, another store, a computer. This can be turned off.
   - A plain black lock screen.
 
   It uses an accessibility service that receives **only** the name of the app in the foreground.

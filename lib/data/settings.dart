@@ -189,6 +189,16 @@ class SettingsController extends ChangeNotifier {
     return out;
   }
 
+  /// Wake-up and bedtime: learned from phone use (default) or set by hand.
+  /// Bedtime is in minutes from the midnight before the night (0:30 is
+  /// 24 * 60 + 30).
+  bool rhythmManual = false;
+  int rhythmWake = 7 * 60;
+  int rhythmSleep = 23 * 60;
+
+  /// The times have been set by hand at least once.
+  bool get rhythmTimesSet => _prefs.containsKey('rhythmWake');
+
   /// Digital detox (off by default). The PIN isn't stored here: the native
   /// side keeps it, only as a hash.
   bool detoxEnabled = false;
@@ -205,6 +215,15 @@ class SettingsController extends ChangeNotifier {
 
   /// During detox, blocked apps disappear from the launcher.
   bool detoxHideApps = false;
+
+  /// Apps installed while detox is on are blocked automatically, wherever
+  /// they come from (Play Store on the web, another store, a computer).
+  bool detoxLockNew = true;
+
+  /// Apps installed from this instant on (milliseconds since the epoch) count
+  /// as new. It moves forward when detox is turned on, and every time the new
+  /// apps are added to [detoxApps]: unblocking one of them then sticks.
+  int detoxNewSince = 0;
 
   DetoxSchedule get detoxSchedule =>
       DetoxSchedule(allDay: detoxAllDay, start: detoxStart, end: detoxEnd);
@@ -326,6 +345,9 @@ class SettingsController extends ChangeNotifier {
     homeTabLabel =
         HomeTabLabel.values.elementAtOrNull(p.getInt('homeTabLabel') ?? 0) ??
         HomeTabLabel.date;
+    rhythmManual = p.getBool('rhythmManual') ?? false;
+    rhythmWake = p.getInt('rhythmWake') ?? 7 * 60;
+    rhythmSleep = p.getInt('rhythmSleep') ?? 23 * 60;
     detoxEnabled = p.getBool('detoxEnabled') ?? false;
     detoxAllDay = p.getBool('detoxAllDay') ?? true;
     detoxStart = p.getInt('detoxStart') ?? 22 * 60;
@@ -333,6 +355,10 @@ class SettingsController extends ChangeNotifier {
     detoxUnlockable = p.getBool('detoxUnlockable') ?? true;
     detoxApps = (p.getStringList('detoxApps') ?? const []).toSet();
     detoxHideApps = p.getBool('detoxHideApps') ?? false;
+    detoxLockNew = p.getBool('detoxLockNew') ?? true;
+    // Before 1.3.0 there was no starting point: new apps count from now on.
+    detoxNewSince =
+        p.getInt('detoxNewSince') ?? _markDetoxNewSince(_nowMillis());
     contextWallpaper = p.getBool('contextWallpaper') ?? false;
     // Before 1.2 the contextual photo was also the Home wallpaper: keep Home
     // as it was for whoever had it on.
@@ -772,10 +798,32 @@ class SettingsController extends ChangeNotifier {
     _changed(look: true);
   }
 
+  // region Daily rhythm
+  void setRhythmManual(bool v) {
+    rhythmManual = v;
+    _prefs.setBool('rhythmManual', v);
+    _changed();
+  }
+
+  void setRhythmTimes({int? wake, int? sleep}) {
+    if (wake != null) {
+      rhythmWake = wake;
+      _prefs.setInt('rhythmWake', wake);
+    }
+    if (sleep != null) {
+      rhythmSleep = sleep;
+      _prefs.setInt('rhythmSleep', sleep);
+    }
+    _changed();
+  }
+  // endregion
+
   // region Digital detox
   void setDetoxEnabled(bool v) {
     detoxEnabled = v;
     _prefs.setBool('detoxEnabled', v);
+    // Apps installed while detox was off are not new.
+    if (v) _markDetoxNewSince(_nowMillis());
     _changed(collections: true);
   }
 
@@ -813,6 +861,42 @@ class SettingsController extends ChangeNotifier {
     _prefs.setBool('detoxHideApps', v);
     _changed(collections: true);
   }
+
+  void setDetoxLockNew(bool v) {
+    detoxLockNew = v;
+    _prefs.setBool('detoxLockNew', v);
+    // Only what is installed from now on.
+    if (v) _markDetoxNewSince(_nowMillis());
+    _changed();
+  }
+
+  /// Blocks the apps installed during detox. [listedAt] is when the app list
+  /// they come from was read: apps installed before it are no longer new, so
+  /// one the user unblocks stays unblocked.
+  void lockNewDetoxApps(Iterable<String> packages, int listedAt) {
+    detoxApps.addAll(packages);
+    _prefs.setStringList('detoxApps', detoxApps.toList());
+    _markDetoxNewSince(listedAt);
+    _changed(collections: true);
+  }
+
+  /// Settings restored from another phone (Android backup or device
+  /// transfer): its Android widgets don't exist here, and the apps the Play
+  /// Store reinstalls until [graceUntil] aren't new for the detox.
+  void restoredFromAnotherPhone(int graceUntil) {
+    if (detoxNewSince < graceUntil) _markDetoxNewSince(graceUntil);
+    widgets = [];
+    homeWidgets = [];
+    _saveWidgets();
+  }
+
+  int _markDetoxNewSince(int millis) {
+    detoxNewSince = millis;
+    _prefs.setInt('detoxNewSince', millis);
+    return millis;
+  }
+
+  static int _nowMillis() => DateTime.now().millisecondsSinceEpoch;
   // endregion
 
   void setParkingCard(bool v) {

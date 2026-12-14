@@ -272,6 +272,13 @@ class _DetoxPageState extends State<DetoxPage> {
                   ),
                 ),
                 SettingsSwitchTile(
+                  icon: Icons.install_mobile_rounded,
+                  title: l.detoxLockNew,
+                  subtitle: l.detoxLockNewDesc,
+                  value: settings.detoxLockNew,
+                  onChanged: settings.setDetoxLockNew,
+                ),
+                SettingsSwitchTile(
                   icon: Icons.visibility_off_rounded,
                   title: l.detoxHide,
                   subtitle: l.detoxHideDesc,

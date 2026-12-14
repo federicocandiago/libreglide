@@ -1,6 +1,8 @@
 /// A launchable app (an activity with the LAUNCHER category).
 library;
 
+import 'dart:typed_data';
+
 class AppEntry {
   const AppEntry({
     required this.packageName,
@@ -8,6 +10,7 @@ class AppEntry {
     required this.label,
     this.isSystem = false,
     this.manifestCategory,
+    this.installed = 0,
   });
 
   factory AppEntry.fromMap(Map<Object?, Object?> m) => AppEntry(
@@ -16,6 +19,7 @@ class AppEntry {
     label: (m['label'] as String?) ?? (m['package'] as String),
     isSystem: (m['system'] as bool?) ?? false,
     manifestCategory: m['category'] as int?,
+    installed: (m['installed'] as int?) ?? 0,
   );
 
   final String packageName;
@@ -23,6 +27,10 @@ class AppEntry {
   final String label;
   final bool isSystem;
   final int? manifestCategory;
+
+  /// When the package was first installed, in milliseconds since the epoch
+  /// (0 if unknown). Updates don't change it.
+  final int installed;
 
   /// Unique identifier: a package can have several launchable activities.
   String get id => '$packageName/$activityName';
@@ -38,6 +46,22 @@ class AppEntry {
 
   @override
   String toString() => 'AppEntry($label, $id)';
+}
+
+/// A shortcut offered by an app: from its manifest ("New chat") or dynamic
+/// (a recent conversation). [icon] is a PNG, if the app gives one.
+class AppShortcut {
+  const AppShortcut({required this.id, required this.label, this.icon});
+
+  factory AppShortcut.fromMap(Map<Object?, Object?> m) => AppShortcut(
+    id: m['id']! as String,
+    label: m['label']! as String,
+    icon: m['icon'] as Uint8List?,
+  );
+
+  final String id;
+  final String label;
+  final Uint8List? icon;
 }
 
 const _accents = {

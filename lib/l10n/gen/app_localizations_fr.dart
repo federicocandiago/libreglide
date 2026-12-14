@@ -199,6 +199,11 @@ class L10nFr extends L10n {
   String get appInfo => 'Infos sur l’app';
 
   @override
+  String moreShortcuts(int count) {
+    return '$count de plus';
+  }
+
+  @override
   String get uninstall => 'Désinstaller';
 
   @override
@@ -380,7 +385,7 @@ class L10nFr extends L10n {
 
   @override
   String get clearHistoryConfirm =>
-      'Effacer l’historique ? Les prédictions repartiront de zéro.';
+      'Effacer l’historique ? Les prédictions et les horaires appris repartiront de zéro.';
 
   @override
   String get cancel => 'Annuler';
@@ -1429,6 +1434,13 @@ class L10nFr extends L10n {
       'Pendant le detox, elles disparaissent des Collections, de A-Z, de la recherche et du dock. Elles restent séparées des apps masquées : à la fin du detox, elles reviennent à leur place.';
 
   @override
+  String get detoxLockNew => 'Bloquer les nouvelles apps';
+
+  @override
+  String get detoxLockNewDesc =>
+      'Les apps installées pendant le detox se bloquent d’elles-mêmes, même quand elles arrivent à distance : depuis le Play Store sur le web, un autre store ou un ordinateur. Tu peux les débloquer depuis la liste.';
+
+  @override
   String get detoxEmergency =>
       'Si tu bloques Paramètres, il te faudra le PIN ici dans libreGLIDE pour désactiver le detox. Si tu le perds, redémarre en mode sans échec : Android désactive les services d’accessibilité.';
 
@@ -1492,7 +1504,7 @@ class L10nFr extends L10n {
 
   @override
   String get learnFromUsageDesc =>
-      'Utilise l’historique d’utilisation d’Android (notifications, récents, liens) pour suggérer tout de suite les bonnes apps. Il reste sur le téléphone ; le désactiver l’efface.';
+      'Utilise l’historique d’utilisation d’Android (notifications, récents, liens) pour suggérer tout de suite les bonnes apps et apprendre tes horaires. Il reste sur le téléphone ; le désactiver l’efface.';
 
   @override
   String get usageAccessNeeded => 'Autoriser l’accès aux données d’utilisation';
@@ -1547,6 +1559,51 @@ class L10nFr extends L10n {
   @override
   String get spaceCardsEntryDesc =>
       'Choisis les cartes affichées dans chaque Space';
+
+  @override
+  String get rhythm => 'Tes horaires';
+
+  @override
+  String get rhythmAuto => 'Automatiques';
+
+  @override
+  String get rhythmManual => 'À la main';
+
+  @override
+  String rhythmLearning(String wake, String sleep) {
+    return 'Je les apprends d’après les moments où tu utilises le téléphone. Pour l’instant : réveil $wake · coucher $sleep';
+  }
+
+  @override
+  String rhythmWorkdays(String wake, String sleep) {
+    return 'En semaine : réveil $wake · coucher $sleep';
+  }
+
+  @override
+  String rhythmHolidays(String wake, String sleep) {
+    return 'Week-ends et jours fériés : réveil $wake · coucher $sleep';
+  }
+
+  @override
+  String rhythmNights(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Appris sur $count nuits',
+      one: 'Appris sur 1 nuit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rhythmManualDesc =>
+      'Ils valent pour tous les jours. Le Réveil commence quand même quand tu te réveilles vraiment et se termine quand tu changes de lieu.';
+
+  @override
+  String get rhythmWake => 'Réveil';
+
+  @override
+  String get rhythmSleep => 'Coucher';
 
   @override
   String get spaceCardsDesc =>

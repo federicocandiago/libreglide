@@ -6,14 +6,40 @@ enum Slot { wakeUp, morning, lunch, afternoon, evening, night }
 
 enum DayType { workday, holiday }
 
-/// The user's usual wake and sleep times, in minutes from midnight.
-/// In v0.1 these are the defaults; in the future they will come from sleep
-/// episodes (median of the last 14 days).
+/// The user's wake and sleep times, in minutes from midnight. They are
+/// learned from phone use (see rhythm.dart) or set by hand; these defaults
+/// are the starting point.
 class DailyRhythm {
-  const DailyRhythm({this.wakeMinute = 7 * 60, this.sleepMinute = 23 * 60});
+  const DailyRhythm({
+    this.wakeMinute = 7 * 60,
+    this.sleepMinute = 23 * 60,
+    this.wakeUpLength = 120,
+  });
 
   final int wakeMinute;
+
+  /// Bedtime. Past midnight it can be written either way: 0:30 is 30 or
+  /// 24 * 60 + 30 (times before noon count as after midnight).
   final int sleepMinute;
+
+  /// How long the Wake-up slot lasts, in minutes: 2 hours, or less when the
+  /// user leaves the place where they woke up.
+  final int wakeUpLength;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DailyRhythm &&
+      other.wakeMinute == wakeMinute &&
+      other.sleepMinute == sleepMinute &&
+      other.wakeUpLength == wakeUpLength;
+
+  @override
+  int get hashCode => Object.hash(wakeMinute, sleepMinute, wakeUpLength);
+
+  @override
+  String toString() =>
+      'DailyRhythm(wake $wakeMinute, sleep $sleepMinute, '
+      'wake-up $wakeUpLength)';
 }
 
 const _lunchStart = 12 * 60;
@@ -22,27 +48,30 @@ const _eveningStart = 19 * 60;
 
 /// Time slot for the local time [t].
 ///
-/// - wake-up: the first 2 hours after the usual wake time
+/// - wake-up: from the wake time, for [DailyRhythm.wakeUpLength] (2 hours)
 /// - morning: until 12:00
 /// - lunch: 12:00–14:30
 /// - afternoon: until 19:00
-/// - evening: from 19:00 until 1 hour before the usual sleep time
+/// - evening: from 19:00 until 1 hour before the sleep time, even past
+///   midnight
 /// - night: the rest
 Slot slotFor(DateTime t, {DailyRhythm rhythm = const DailyRhythm()}) {
   final m = t.hour * 60 + t.minute;
   final wake = rhythm.wakeMinute;
-  final wakeEnd = wake + 120;
-  // Night starts 1 hour before sleep; it may wrap past midnight.
-  final nightStart = (rhythm.sleepMinute - 60) % (24 * 60);
-
-  if (m >= wake && m < wakeEnd) return Slot.wakeUp;
-  if (m >= wakeEnd && m < _lunchStart) return Slot.morning;
-  if (m >= _lunchStart && m < _lunchEnd) return Slot.lunch;
-  if (m >= _lunchEnd && m < _eveningStart) return Slot.afternoon;
-
-  final eveningEnd = nightStart < _eveningStart ? 24 * 60 : nightStart;
-  if (m >= _eveningStart && m < eveningEnd) return Slot.evening;
-  return Slot.night;
+  if (m >= wake) {
+    if (m < wake + rhythm.wakeUpLength) return Slot.wakeUp;
+    if (m < _lunchStart) return Slot.morning;
+    if (m < _lunchEnd) return Slot.lunch;
+    if (m < _eveningStart) return Slot.afternoon;
+  }
+  // From the evening to the wake time, minutes run on past midnight.
+  final linear = m < wake ? m + 24 * 60 : m;
+  final sleep = rhythm.sleepMinute < 12 * 60
+      ? rhythm.sleepMinute + 24 * 60
+      : rhythm.sleepMinute;
+  return linear >= _eveningStart && linear < sleep - 60
+      ? Slot.evening
+      : Slot.night;
 }
 
 /// Day type: workday, or holiday (Saturday, Sunday, public holidays).

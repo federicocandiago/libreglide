@@ -25,6 +25,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -156,6 +157,15 @@ class LauncherBridge(
                 background(result) { getIcons(ids, size) }
             }
             "launch" -> result.success(launch(call.argument<String>("id")!!, call.argument<List<Int>>("bounds")))
+            // App shortcuts
+            "getShortcuts" -> {
+                val pkg = call.argument<String>("package")!!
+                val size = call.argument<Int>("size") ?: 96
+                background(result) { getShortcuts(pkg, size) }
+            }
+            "startShortcut" -> result.success(
+                startShortcut(call.argument<String>("package")!!, call.argument<String>("id")!!),
+            )
             // Frosted glass
             "setGlass" -> result.success(glass.setEnabled(call.argument<Boolean>("enabled") == true))
             "setWindowBlur" -> {
@@ -169,6 +179,14 @@ class LauncherBridge(
                 result.success(true)
             }
             "detoxHasPin" -> result.success(Detox.hasPin(context))
+            // Settings restored from another phone: forget what belonged to it
+            // (asked permissions, Wi-Fi fingerprint key, parking spot, detox
+            // counters). Flutter sends the parking switch again right after.
+            "forgetDeviceState" -> {
+                context.getSharedPreferences("libreglide_native", Context.MODE_PRIVATE).edit().clear().commit()
+                Detox.forgetDeviceState(context)
+                result.success(true)
+            }
             "detoxSetPin" -> background(result) { Detox.setPin(context, call.argument<String>("pin")!!); true }
             "detoxCheckPin" -> background(result) { Detox.checkPin(context, call.argument<String>("pin") ?: "") }
             "detoxServiceEnabled" -> result.success(Detox.serviceEnabled(context))
@@ -221,6 +239,10 @@ class LauncherBridge(
             "usageOpenings" -> {
                 val since = call.argument<Number>("since")?.toLong() ?: 0L
                 background(result) { usageOpenings(since) }
+            }
+            "usagePresence" -> {
+                val since = (call.argument<Number>("since") ?: 0).toLong()
+                background(result) { usagePresence(since) }
             }
             "openUsageAccess" -> result.success(
                 startSafely(
@@ -441,6 +463,59 @@ class LauncherBridge(
         true
     } catch (e: Exception) {
         false
+    }
+    // endregion
+
+    // region App shortcuts
+    /**
+     * The shortcuts an app offers: those in its manifest, then the dynamic
+     * ones (a recent chat, a contact), each group in the app's order, with
+     * their icon. Android gives them only to the default launcher: otherwise
+     * the list is empty.
+     */
+    private fun getShortcuts(pkg: String, size: Int): List<Map<String, Any?>> {
+        val list = try {
+            if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+            launcherApps.getShortcuts(
+                LauncherApps.ShortcutQuery()
+                    .setPackage(pkg)
+                    .setQueryFlags(
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC,
+                    ),
+                user,
+            )
+        } catch (e: Exception) {
+            null
+        } ?: return emptyList()
+        val density = context.resources.displayMetrics.densityDpi
+        return list.filter { it.isEnabled }
+            .sortedWith(compareBy<ShortcutInfo>({ if (it.isDeclaredInManifest) 0 else 1 }, { it.rank }))
+            .mapNotNull { s ->
+                val label = (s.longLabel ?: s.shortLabel)?.toString()?.takeIf { it.isNotBlank() }
+                    ?: return@mapNotNull null
+                val icon = try {
+                    launcherApps.getShortcutIconDrawable(s, density)
+                } catch (e: Exception) {
+                    null
+                }
+                mapOf("id" to s.id, "label" to label, "icon" to icon?.let { renderIcon(it, size) })
+            }
+    }
+
+    private fun startShortcut(pkg: String, id: String): Boolean {
+        // Digital detox: the same check as for apps (see launch); after the
+        // PIN the lock screen opens this shortcut.
+        if (Detox.unlockedPackage != pkg && Detox.isLockedNow(context, pkg)) {
+            Detox.showLock(context, pkg, shortcut = id)
+            return true
+        }
+        return try {
+            launcherApps.startShortcut(pkg, id, null, null, user)
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
     // endregion
 
@@ -971,6 +1046,50 @@ class LauncherBridge(
             }
             if (pkg != current && pkg in launchable) out.add(mapOf("package" to pkg, "ts" to e.timeStamp))
             current = pkg
+        }
+        return out
+    }
+
+    /**
+     * Moments the user was using the phone, from Android's usage history
+     * since [since] (at most 14 days ago), for the daily rhythm: unlocks,
+     * apps coming to the foreground and the screen turning off, while the
+     * phone is unlocked and the screen on (an alarm or a call ringing over
+     * the lock screen doesn't count). At most one per minute; only times are
+     * read, nothing leaves the phone.
+     */
+    private fun usagePresence(since: Long): List<Long> {
+        if (!hasUsageAccess()) return emptyList()
+        val usm = context.getSystemService(UsageStatsManager::class.java)
+        val now = System.currentTimeMillis()
+        val from = maxOf(since, now - 14L * 24 * 60 * 60 * 1000)
+        val out = ArrayList<Long>()
+        fun add(ts: Long) {
+            if (out.isEmpty() || ts - out.last() >= 60_000) out.add(ts)
+        }
+        var locked = false
+        var screenOff = false
+        val events = usm.queryEvents(from, now)
+        val e = UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e)
+            when (e.eventType) {
+                UsageEvents.Event.KEYGUARD_HIDDEN -> {
+                    locked = false
+                    add(e.timeStamp)
+                }
+                UsageEvents.Event.ACTIVITY_RESUMED -> if (!locked && !screenOff) add(e.timeStamp)
+                // The end of a session: the user was there until now.
+                UsageEvents.Event.KEYGUARD_SHOWN -> {
+                    if (!locked && !screenOff) add(e.timeStamp)
+                    locked = true
+                }
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
+                    if (!locked && !screenOff) add(e.timeStamp)
+                    screenOff = true
+                }
+                UsageEvents.Event.SCREEN_INTERACTIVE -> screenOff = false
+            }
         }
         return out
     }

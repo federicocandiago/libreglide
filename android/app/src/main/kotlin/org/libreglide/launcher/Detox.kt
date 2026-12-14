@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Base64
@@ -42,6 +44,8 @@ object Detox {
             .putInt("start", (config["start"] as? Number)?.toInt() ?: (22 * 60))
             .putInt("end", (config["end"] as? Number)?.toInt() ?: (7 * 60))
             .putBoolean("unlockable", config["unlockable"] != false)
+            .putBoolean("lockNew", config["lockNew"] == true)
+            .putLong("newSince", (config["newSince"] as? Number)?.toLong() ?: Long.MAX_VALUE)
             .putStringSet("packages", (config["packages"] as? List<*>)?.mapNotNull { it as? String }?.toSet() ?: emptySet())
             .apply()
         if (config["enabled"] != true) unlockedPackage = null
@@ -70,18 +74,62 @@ object Detox {
         }
     }
 
-    fun isLockedNow(context: Context, packageName: String): Boolean =
-        packageName != context.packageName &&
-            prefs(context).getStringSet("packages", emptySet())!!.contains(packageName) &&
-            activeNow(context)
+    fun isLockedNow(context: Context, packageName: String): Boolean {
+        if (packageName == context.packageName || !activeNow(context)) return false
+        val p = prefs(context)
+        if (p.getStringSet("packages", emptySet())!!.contains(packageName)) return true
+        return p.getBoolean("lockNew", false) &&
+            installedSince(context, packageName, p.getLong("newSince", Long.MAX_VALUE))
+    }
 
-    /** Shows the lock screen; [target] is the activity to open after unlocking. */
-    fun showLock(context: Context, packageName: String, target: ComponentName? = null) {
+    /**
+     * An app installed during detox, from any source (Play Store on the web,
+     * another store, adb): blocked right away, before Flutter adds it to the
+     * list, and even if libreGLIDE isn't running. System apps are left out,
+     * as in Flutter (newDetoxApps). Not cached: an app reinstalled during
+     * detox gets a new install time.
+     */
+    private fun installedSince(context: Context, packageName: String, since: Long): Boolean = try {
+        val pm = context.packageManager
+        val info = pm.getPackageInfo(packageName, 0)
+        val flags = info.applicationInfo?.flags ?: 0
+        val system = (flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+        // On a new phone the Play Store reinstalls the apps after libreGLIDE:
+        // in its first day nothing is new, even before Flutter starts.
+        val ownInstall = pm.getPackageInfo(context.packageName, 0).firstInstallTime
+        !system && info.firstInstallTime >= maxOf(since, ownInstall + RESTORE_GRACE)
+    } catch (e: PackageManager.NameNotFoundException) {
+        // Not visible to libreGLIDE (no launcher icon): left alone.
+        false
+    }
+
+    /** After a restore on a new phone, apps installed this long are not new. */
+    private const val RESTORE_GRACE = 24L * 60 * 60 * 1000
+
+    /**
+     * Settings restored from another phone: its PIN attempt counters and its
+     * new-app anchor don't apply here (Flutter sends the anchor right after).
+     */
+    fun forgetDeviceState(context: Context) {
+        prefs(context).edit()
+            .remove("fails")
+            .remove("lockedUntil")
+            .putLong("newSince", Long.MAX_VALUE)
+            .apply()
+        unlockedPackage = null
+    }
+
+    /**
+     * Shows the lock screen; after unlocking it opens [target] (an activity)
+     * or [shortcut] (an app shortcut id), if given.
+     */
+    fun showLock(context: Context, packageName: String, target: ComponentName? = null, shortcut: String? = null) {
         showingFor = packageName
         context.startActivity(
             Intent(context, DetoxLockActivity::class.java)
                 .putExtra(DetoxLockActivity.EXTRA_PACKAGE, packageName)
                 .putExtra(DetoxLockActivity.EXTRA_TARGET, target?.flattenToString())
+                .putExtra(DetoxLockActivity.EXTRA_SHORTCUT, shortcut)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
         )
     }
