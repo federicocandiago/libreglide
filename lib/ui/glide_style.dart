@@ -38,7 +38,7 @@ const double tabBarHeight = 56;
 
 /// Maximum text scale for icon labels, as in the Pixel Launcher: with large
 /// system fonts labels stay readable without being fully truncated.
-const double maxLabelScale = 1.1;
+const double maxLabelScale = 1.15;
 
 /// Enables frosted glass for the pages below this widget: backgrounds and
 /// cards become translucent over the blurred wallpaper.
@@ -116,7 +116,7 @@ class GlideColors {
     // Opaque enough that the backdrop's grey doesn't haze them over: frosted
     // glass, not fog (with [cardEdge]).
     return switch (glass) {
-      1 => base.withValues(alpha: dark ? 0.76 : 0.86),
+      1 => base.withValues(alpha: dark ? 0.84 : 0.92),
       2 => base.withValues(alpha: 0.96),
       _ => base,
     };
@@ -179,8 +179,8 @@ Color spaceBaseColor(Slot slot) => switch (slot) {
 TextStyle capsStyle(BuildContext context, {Color? color, double size = 12.5}) =>
     TextStyle(
       fontSize: size,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 1.0,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 1.3,
       color: color ?? GlideColors.of(context).muted,
     );
 

@@ -552,8 +552,6 @@ class _ActionsCard extends StatelessWidget {
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          textScaler: MediaQuery.textScalerOf(context)
-                              .clamp(maxScaleFactor: maxLabelScale),
                           style: const TextStyle(fontSize: 16),
                         ),
                       ),

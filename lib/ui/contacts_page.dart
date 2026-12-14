@@ -358,7 +358,7 @@ class _ContactTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textScaler: MediaQuery.textScalerOf(context)
                 .clamp(maxScaleFactor: maxLabelScale),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
           ),
         ],
       ),

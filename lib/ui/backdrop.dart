@@ -34,9 +34,12 @@ import 'glide_style.dart';
 import 'scope.dart';
 
 /// Blur (sigma) of each level after the sharp one, as a fraction of the
-/// screen width: about 11, 24 and 49 px on a 1080 px screen (the last one
+/// screen width: about 11, 37 and 49 px on a 1080 px screen (the last one
 /// under search and contacts).
-const List<double> _blurSigmas = [0.010, 0.022, 0.045];
+///
+/// A-Z, two pages away, has no cards: its names sit on the backdrop, so it is
+/// nearly as blurred as search.
+const List<double> _blurSigmas = [0.010, 0.034, 0.045];
 
 /// Saturation of the blurred levels (1 = unchanged): frosted ice lets color
 /// through, fog washes it out.

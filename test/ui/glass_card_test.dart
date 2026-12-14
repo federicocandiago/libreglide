@@ -38,7 +38,7 @@ void main() {
   test('glass cards are more opaque than before, still translucent', () {
     final scheme = ColorScheme.fromSeed(seedColor: Colors.green);
     final light = GlideColors.glassCard(scheme, 1);
-    expect(light.a, closeTo(0.86, 0.01));
+    expect(light.a, closeTo(0.92, 0.01));
     expect(GlideColors.glassCard(scheme, 0).a, 1);
   });
 }

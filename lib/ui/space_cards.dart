@@ -66,12 +66,10 @@ class AgendaCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
               child: Center(
-                // A message, not a title: plain text.
                 child: Text(
-                  tomorrow ? l.noEventsTomorrow : l.noEventsToday,
-                  textScaler: MediaQuery.textScalerOf(context)
-                      .clamp(maxScaleFactor: maxLabelScale),
-                  style: TextStyle(color: c.muted, fontSize: 14),
+                  (tomorrow ? l.noEventsTomorrow : l.noEventsToday)
+                      .toUpperCase(),
+                  style: capsStyle(context, size: 12),
                 ),
               ),
             )
@@ -818,10 +816,6 @@ class WeatherCard extends StatelessWidget {
               child: Text(
                 l.weatherSource,
                 textAlign: TextAlign.end,
-                // Required credit, kept discreet: it doesn't grow with the
-                // system font size.
-                textScaler: MediaQuery.textScalerOf(context)
-                    .clamp(maxScaleFactor: 1),
                 style: TextStyle(color: c.muted, fontSize: 10.5),
               ),
             ),
@@ -932,10 +926,6 @@ class WeatherCard extends StatelessWidget {
             child: Text(
               l.weatherSource,
               textAlign: TextAlign.end,
-              // Required credit, kept discreet: it doesn't grow with the
-              // system font size.
-              textScaler: MediaQuery.textScalerOf(context)
-                  .clamp(maxScaleFactor: 1),
               style: TextStyle(color: c.muted, fontSize: 10.5),
             ),
           ),
